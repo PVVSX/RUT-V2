@@ -1,0 +1,34 @@
+[
+  {
+    "id": "1765922577148",
+    "image": "1765922609694-908400462-presentation:images:member-weeranut.jpg",
+    "date": "sdsd",
+    "title": "sdsd",
+    "excerpt": "sdsd",
+    "details": [
+      "sdsdsdd"
+    ]
+  },
+  {
+    "id": "1765917390505",
+    "image": "1765917390476-372362744-591417687_2043879986153022_6916339593060672400_n.jpg",
+    "date": "16 Sep 2004",
+    "title": "กูหล่ออ",
+    "excerpt": "หล่อมากๆสุดหล่อของเค้า",
+    "details": [
+      "16 Sep 2004"
+    ]
+  },
+  {
+    "id": "1",
+    "image": "workshop-1.jpg",
+    "imageCategory": "news",
+    "date": "Aug 29, 2025",
+    "title": "2026 Thailand Workshop",
+    "excerpt": "Explore the vibrant streets of Bangkok and the ancient temples of Chiang Mai in this exclusive photography workshop.",
+    "details": [
+      "Session 1: June 15 - 21, 2026 (SOLD OUT)",
+      "Session 2: June 22 - 28, 2026"
+    ]
+  }
+]
