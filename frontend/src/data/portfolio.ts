@@ -2,6 +2,7 @@
 export interface Photo {
   id: string | number;
   src: string;
+  fileName?: string;
   title: string;
   caption?: string;
   aspect: "tall" | "wide";
@@ -11,6 +12,7 @@ export interface Album {
   id: string | number;
   title: string;
   category: string;
+  folderName?: string;
   coverImage: string;
   date: string;
   description: string;
@@ -49,6 +51,7 @@ Object.entries(imageModules).forEach(([path, src]) => {
       id: albumId,
       title: albumFolder.replace(/_/g, ' '), // "Faces_of_the_North" -> "Faces of the North"
       category: category,
+      folderName: albumFolder,
       coverImage: src as string, // Default cover to first image found
       date: "2024", // Default year
       description: `Collection: ${albumFolder.replace(/_/g, ' ')}`,
@@ -60,6 +63,7 @@ Object.entries(imageModules).forEach(([path, src]) => {
   const photo: Photo = {
     id: `${albumId}-${fileName}`,
     src: src as string,
+    fileName,
     title: "", // Empty title to hide filename
     aspect: "wide" // Default aspect
   };

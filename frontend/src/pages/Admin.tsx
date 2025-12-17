@@ -13,12 +13,23 @@ interface AdminAlbum {
     photoCount: number;
     coverImage?: string;
     photos: string[];
+    photoSources?: Record<string, string>;
 }
 
 // Allow backend URL to be configured via env; default to local dev server.
 // API/Asset base: prefer env, fallback to local backend
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3001/api";
 const ASSET_BASE = (import.meta.env.VITE_ASSET_URL ?? API_URL).replace(/\/api$/, "");
+
+const resolveMedia = (path?: string, opts?: { category?: string; folderName?: string; map?: Record<string, string> }) => {
+    if (!path) return "";
+    if (opts?.map && opts.map[path]) return opts.map[path];
+    if (path.startsWith("data:") || path.startsWith("http") || path.startsWith("blob:")) return path;
+    if (path.startsWith("/")) return path;
+    if (opts?.category && opts.folderName) return `${ASSET_BASE}/assets/${opts.category}/${opts.folderName}/${path}`;
+    if (opts?.category) return `${ASSET_BASE}/assets/${opts.category}/${path}`;
+    return `${ASSET_BASE}/assets/${path}`;
+};
 
 const AdminDashboard = () => {
     // Auth State
@@ -99,7 +110,10 @@ const AdminDashboard = () => {
             const res = await fetch(`${API_URL}/albums`);
             if (!res.ok) throw new Error("Failed to fetch");
             const data = await res.json();
-            setAlbums(data);
+            setAlbums(data.map((album: AdminAlbum) => ({
+                ...album,
+                photoSources: album.photoSources ?? {}
+            })));
         } catch (error) {
             toast({
                 title: "Error",
@@ -483,8 +497,8 @@ const AdminDashboard = () => {
                                                             onClick={() => setSelectedAlbum(album)}
                                                         >
                                                             <div className="h-32 bg-gray-200 relative">
-                                                                {album.coverImage ? (
-                                                                    <img src={`${ASSET_BASE}/assets/${album.category}/${album.folderName}/${album.coverImage}`} className="w-full h-full object-cover" />
+                                                                {album.coverImage || album.photos?.length > 0 ? (
+                                                                    <img src={resolveMedia(album.coverImage || album.photos[0], { category: album.category, folderName: album.folderName, map: album.photoSources })} className="w-full h-full object-cover" />
                                                                 ) : (
                                                                     <div className="flex items-center justify-center h-full text-muted-foreground text-sm">No Images</div>
                                                                 )}
@@ -555,7 +569,7 @@ const AdminDashboard = () => {
                                         {aboutData.profileImage && (
                                             <div className="w-24 h-24 rounded-full overflow-hidden bg-muted">
                                                 <img
-                                                    src={`${ASSET_BASE}/assets/about/${aboutData.profileImage}`}
+                                                    src={resolveMedia(aboutData.profileImage, { category: "about" })}
                                                     className="w-full h-full object-cover"
                                                     onError={(e) => e.currentTarget.src = ""}
                                                 />
@@ -748,7 +762,7 @@ const AdminDashboard = () => {
                                         <div className="h-48 bg-muted relative">
                                             {item.image && (
                                                 <img
-                                                    src={`${ASSET_BASE}/assets/news/${item.image}`}
+                                                    src={resolveMedia(item.image, { category: "news" })}
                                                     className="w-full h-full object-cover"
                                                     onError={(e) => (e.currentTarget.src = "")}
                                                 />
@@ -825,7 +839,7 @@ const AdminDashboard = () => {
                                         whileDrag={{ scale: 1.1, zIndex: 10, boxShadow: "0px 10px 20px rgba(0,0,0,0.3)" }}
                                     >
                                         <img
-                                            src={`${ASSET_BASE}/assets/${selectedAlbum.category}/${selectedAlbum.folderName}/${photo}`}
+                                            src={resolveMedia(photo, { category: selectedAlbum.category, folderName: selectedAlbum.folderName, map: selectedAlbum.photoSources })}
                                             className="w-full h-full object-cover pointer-events-none" // prevent img drag
                                         />
                                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">

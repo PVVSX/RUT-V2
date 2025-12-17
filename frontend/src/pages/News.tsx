@@ -1,15 +1,17 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
 import { Layout } from "@/components/frontend/layout/Layout";
-import workshop1 from "@/assets/news/workshop-1.jpg";
-import landscape1 from "@/assets/portfolio/landscapes/Legacy_Landscapes/landscape-1.jpg";
-import temple1 from "@/assets/portfolio/documentary/Legacy_Documentary/temple-1.jpg";
-import portrait1 from "@/assets/portfolio/portraits/Legacy_Portraits/portrait-1.jpg";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3001/api";
 const ASSET_BASE = (import.meta.env.VITE_ASSET_URL ?? API_URL).replace(/\/api$/, "");
+
+const resolveNewsImage = (image?: string) => {
+  if (!image) return "";
+  if (image.startsWith("data:") || image.startsWith("http") || image.startsWith("blob:")) return image;
+  if (image.startsWith("/")) return image;
+  return `${ASSET_BASE}/assets/news/${image}`;
+};
 
 const News = () => {
   const [newsItems, setNewsItems] = useState<any[]>([]);
@@ -72,7 +74,7 @@ const News = () => {
                   <Link to={`/news/${item.id}`} className="block">
                     <div className="aspect-[4/3] overflow-hidden mb-4 bg-muted">
                       <img
-                        src={item.image ? (item.image.includes('http') ? item.image : `${ASSET_BASE}/assets/news/${item.image}`) : ""}
+                        src={resolveNewsImage(item.image)}
                         alt={item.title}
                         className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                         onError={(e) => {

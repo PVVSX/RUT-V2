@@ -1,10 +1,62 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Layout } from "@/components/frontend/layout/Layout";
 import { Lightbox } from "@/components/frontend/ui/Lightbox";
 import { AlbumCard } from "@/components/frontend/ui/AlbumCard";
 import { portfolioAlbums, Album } from "@/data/portfolio";
 import { ArrowLeft } from "lucide-react";
+
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3001/api";
+const ASSET_BASE = (import.meta.env.VITE_ASSET_URL ?? API_URL).replace(/\/api$/, "");
+
+const resolveMedia = (path?: string, opts?: { category?: string; folderName?: string; map?: Record<string, string> }) => {
+  if (!path) return "";
+  if (opts?.map && opts.map[path]) return opts.map[path];
+  if (path.startsWith("data:") || path.startsWith("http") || path.startsWith("blob:")) return path;
+  if (path.startsWith("/")) return path;
+  if (opts?.category && opts.folderName) return `${ASSET_BASE}/assets/${opts.category}/${opts.folderName}/${path}`;
+  if (opts?.category) return `${ASSET_BASE}/assets/${opts.category}/${path}`;
+  return `${ASSET_BASE}/assets/${path}`;
+};
+
+const mapApiAlbumToAlbum = (albumData: any): Album => {
+  const folderName = albumData.folderName ?? albumData.title?.replace(/\s+/g, "_") ?? "album";
+  const sourceMap = albumData.photoSources ?? {};
+  const photosArray = Array.isArray(albumData.photos) ? albumData.photos : [];
+
+  const photos = photosArray.map((photo: any, index: number) => {
+    const name = typeof photo === "string" ? photo : photo?.filename || `photo-${index + 1}.jpg`;
+    const src = resolveMedia(typeof photo === "string" ? photo : photo?.src || name, {
+      category: albumData.category,
+      folderName,
+      map: sourceMap,
+    });
+    return {
+      id: `${albumData.id}-${name}-${index}`,
+      src,
+      fileName: name,
+      title: "",
+      aspect: index % 3 === 0 ? "tall" : "wide",
+    };
+  });
+
+  const cover = resolveMedia(albumData.coverImage || photosArray[0], {
+    category: albumData.category,
+    folderName,
+    map: sourceMap,
+  }) || photos[0]?.src || "";
+
+  return {
+    id: albumData.id,
+    title: albumData.title,
+    category: albumData.category,
+    folderName,
+    coverImage: cover,
+    date: albumData.date ?? "2024",
+    description: albumData.description ?? `Collection: ${albumData.title}`,
+    photos,
+  };
+};
 
 const categories = [
   { id: "all", label: "All" },
@@ -15,6 +67,8 @@ const categories = [
 ];
 
 const Works = () => {
+  const [albums, setAlbums] = useState<Album[]>(portfolioAlbums);
+  const [loadingAlbums, setLoadingAlbums] = useState(false);
   const [activeCategory, setActiveCategory] = useState("all");
   const [selectedAlbum, setSelectedAlbum] = useState<Album | null>(null);
 
@@ -22,11 +76,31 @@ const Works = () => {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
+  // Load albums from API (offline mock will respond if backend is absent)
+  useEffect(() => {
+    const loadAlbums = async () => {
+      try {
+        setLoadingAlbums(true);
+        const res = await fetch(`${API_URL}/albums`);
+        if (!res.ok) throw new Error("Failed");
+        const data = await res.json();
+        setAlbums(data.map(mapApiAlbumToAlbum));
+      } catch (err) {
+        // Fallback to bundled albums if API is unavailable
+        console.warn("[Works] Using bundled albums (API offline).", err);
+        setAlbums(portfolioAlbums);
+      } finally {
+        setLoadingAlbums(false);
+      }
+    };
+    loadAlbums();
+  }, []);
+
   // Filter Albums
   const filteredAlbums =
     activeCategory === "all"
-      ? portfolioAlbums
-      : portfolioAlbums.filter((album) => album.category === activeCategory);
+      ? albums
+      : albums.filter((album) => album.category === activeCategory);
 
   // LIMIT TO 5 ALBUMS as requested
   const displayedAlbums = filteredAlbums.slice(0, 5);
@@ -99,7 +173,10 @@ const Works = () => {
                   ))}
                 </div>
 
-                {displayedAlbums.length === 0 && (
+                {loadingAlbums && (
+                  <p className="text-muted-foreground py-10">Loading albums...</p>
+                )}
+                {!loadingAlbums && displayedAlbums.length === 0 && (
                   <p className="text-muted-foreground py-10">No albums found in this category.</p>
                 )}
               </motion.div>

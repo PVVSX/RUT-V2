@@ -1,11 +1,78 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
-import { portfolioAlbums } from "@/data/portfolio";
+import { useEffect, useState } from "react";
+import { portfolioAlbums, Album } from "@/data/portfolio";
+
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3001/api";
+const ASSET_BASE = (import.meta.env.VITE_ASSET_URL ?? API_URL).replace(/\/api$/, "");
+
+const resolveMedia = (path?: string, opts?: { category?: string; folderName?: string; map?: Record<string, string> }) => {
+  if (!path) return "";
+  if (opts?.map && opts.map[path]) return opts.map[path];
+  if (path.startsWith("data:") || path.startsWith("http") || path.startsWith("blob:")) return path;
+  if (path.startsWith("/")) return path;
+  if (opts?.category && opts.folderName) return `${ASSET_BASE}/assets/${opts.category}/${opts.folderName}/${path}`;
+  if (opts?.category) return `${ASSET_BASE}/assets/${opts.category}/${path}`;
+  return `${ASSET_BASE}/assets/${path}`;
+};
+
+const mapApiAlbumToAlbum = (albumData: any): Album => {
+  const folderName = albumData.folderName ?? albumData.title?.replace(/\s+/g, "_") ?? "album";
+  const sourceMap = albumData.photoSources ?? {};
+  const photosArray = Array.isArray(albumData.photos) ? albumData.photos : [];
+  const photos = photosArray.map((photo: any, index: number) => {
+    const name = typeof photo === "string" ? photo : photo?.filename || `photo-${index + 1}.jpg`;
+    const src = resolveMedia(typeof photo === "string" ? photo : photo?.src || name, {
+      category: albumData.category,
+      folderName,
+      map: sourceMap,
+    });
+    return {
+      id: `${albumData.id}-${name}-${index}`,
+      src,
+      fileName: name,
+      title: "",
+      aspect: index % 3 === 0 ? "tall" : "wide",
+    };
+  });
+  const cover = resolveMedia(albumData.coverImage || photosArray[0], {
+    category: albumData.category,
+    folderName,
+    map: sourceMap,
+  }) || photos[0]?.src || "";
+
+  return {
+    id: albumData.id,
+    title: albumData.title,
+    category: albumData.category,
+    folderName,
+    coverImage: cover,
+    date: albumData.date ?? "2024",
+    description: albumData.description ?? `Collection: ${albumData.title}`,
+    photos,
+  };
+};
 
 export const FeaturedWorks = () => {
-  // Select first 4 albums to display
-  const displayedWorks = portfolioAlbums.slice(0, 4);
+  const [albums, setAlbums] = useState<Album[]>(portfolioAlbums);
+
+  useEffect(() => {
+    const loadAlbums = async () => {
+      try {
+        const res = await fetch(`${API_URL}/albums`);
+        if (!res.ok) throw new Error("Failed");
+        const data = await res.json();
+        setAlbums(data.map(mapApiAlbumToAlbum));
+      } catch (err) {
+        // fallback to bundled data
+        setAlbums(portfolioAlbums);
+      }
+    };
+    loadAlbums();
+  }, []);
+
+  const displayedWorks = albums.slice(0, 4);
 
   return (
     <section className="py-20 md:py-32 bg-background">

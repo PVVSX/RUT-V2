@@ -15,6 +15,13 @@ interface AboutData {
   exhibitions: string[];
 }
 
+const resolveImage = (path?: string) => {
+  if (!path) return "";
+  if (path.startsWith("data:") || path.startsWith("http") || path.startsWith("blob:")) return path;
+  if (path.startsWith("/")) return path;
+  return `${ASSET_BASE}/assets/about/${path}`;
+};
+
 const About = () => {
   const [aboutData, setAboutData] = useState<AboutData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -79,10 +86,10 @@ const About = () => {
             >
               <div className="aspect-[4/5] overflow-hidden">
                 <img
-                  src={`${ASSET_BASE}/assets/about/${aboutData.profileImage}`}
+                  src={resolveImage(aboutData.profileImage)}
                   alt={aboutData.name}
                   className="w-full h-full object-cover"
-                  onError={(e) => e.currentTarget.src = ""}
+                  onError={(e) => (e.currentTarget.src = "")}
                 />
               </div>
             </motion.div>

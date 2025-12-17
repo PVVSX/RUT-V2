@@ -7,6 +7,13 @@ import { useState, useEffect } from "react";
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3001/api";
 const ASSET_BASE = (import.meta.env.VITE_ASSET_URL ?? API_URL).replace(/\/api$/, "");
 
+const resolveNewsImage = (image?: string) => {
+  if (!image) return "";
+  if (image.startsWith("data:") || image.startsWith("http") || image.startsWith("blob:")) return image;
+  if (image.startsWith("/")) return image;
+  return `${ASSET_BASE}/assets/news/${image}`;
+};
+
 const NewsSection = () => {
   const [newsItems, setNewsItems] = useState<any[]>([]);
 
@@ -70,7 +77,7 @@ const NewsSection = () => {
               <Link to={`/news/${item.id}`} className="block">
                 <div className="aspect-[4/3] overflow-hidden mb-4">
                   <img
-                    src={item.image ? (item.image.includes('http') ? item.image : `${ASSET_BASE}/assets/news/${item.image}`) : ""}
+                    src={resolveNewsImage(item.image)}
                     alt={item.title}
                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                     onError={(e) => (e.currentTarget.src = "https://placehold.co/600x400?text=No+Image")}

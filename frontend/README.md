@@ -60,6 +60,14 @@ This project is built with:
 - shadcn-ui
 - Tailwind CSS
 
+## Offline / local-only mode
+
+This repo now works without the Node backend. By default `.env.example` ships with `VITE_OFFLINE_MODE=true` which enables an in-browser mock API that stores data in IndexedDB via `localforage`.
+
+- Run `cp .env.example .env` then `npm install` and `npm run dev`.
+- Use the Admin page to add albums, news, about info, and uploaded images. Everything is saved locally per browser; teammates who clone the repo will start with their own blank/local data.
+- Set `VITE_OFFLINE_MODE=false` if you want to connect to the existing Express backend instead.
+
 ## How can I deploy this project?
 
 Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
