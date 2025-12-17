@@ -220,6 +220,14 @@ async function handleAlbums(path: string, method: string, init?: RequestInit) {
     return jsonResponse({ success: true });
   }
 
+  if (method === "DELETE" && path === "/delete-album") {
+    const payload = JSON.parse(String(init?.body ?? "{}")) as { category: string; album: string };
+    const albums: StoredAlbum[] = (await stateStore.getItem("albums")) || [];
+    const filtered = albums.filter((a) => !(a.category === payload.category && a.folderName === payload.album));
+    await stateStore.setItem("albums", filtered);
+    return jsonResponse({ success: true });
+  }
+
   return null;
 }
 

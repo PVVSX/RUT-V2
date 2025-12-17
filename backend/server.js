@@ -389,6 +389,27 @@ app.post('/api/create-album', async (req, res) => {
     }
 });
 
+// API: Delete Album (remove folder and all photos)
+app.delete('/api/delete-album', async (req, res) => {
+    try {
+        const { category, album } = req.body || {};
+        if (!category || !album) {
+            return res.status(400).json({ error: 'Missing category or album' });
+        }
+
+        const albumPath = path.join(ASSETS_DIR, category, album);
+        if (!(await fs.pathExists(albumPath))) {
+            return res.status(404).json({ error: 'Album not found' });
+        }
+
+        await fs.remove(albumPath);
+        res.json({ success: true });
+    } catch (error) {
+        console.error('[DELETE ALBUM] error', error);
+        res.status(500).json({ error: 'Failed to delete album' });
+    }
+});
+
 // API: Upload Photos
 // Uses 'photos' as the field name
 app.post('/api/upload', upload.array('photos'), (req, res) => {

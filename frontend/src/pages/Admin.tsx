@@ -80,6 +80,27 @@ const AdminDashboard = () => {
 
     const [files, setFiles] = useState<FileList | null>(null);
 
+    const handleDeleteAlbum = async (album: AdminAlbum) => {
+        if (!confirm(`Delete album "${album.title}"? This removes all photos in it.`)) return;
+        try {
+            const res = await fetch(`${API_URL}/delete-album`, {
+                method: "DELETE",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ category: album.category, album: album.folderName }),
+            });
+            if (!res.ok) throw new Error("Failed");
+            toast({ title: "Deleted", description: "Album removed." });
+            if (selectedAlbum?.id === album.id) setSelectedAlbum(null);
+            fetchAlbums();
+        } catch (error) {
+            toast({
+                title: "Error",
+                description: "Could not delete album. Please update backend or enable offline mode.",
+                variant: "destructive",
+            });
+        }
+    };
+
     // Check if previously logged in (optional, simple session persistence)
     useEffect(() => {
         const auth = localStorage.getItem("admin_auth");
@@ -489,18 +510,25 @@ const AdminDashboard = () => {
                                                 </h3>
                                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                                     {categoryAlbums.map((album) => (
-                                                        <motion.div
-                                                            key={album.id}
-                                                            initial={{ opacity: 0 }}
-                                                            animate={{ opacity: 1 }}
-                                                            className={`border rounded-lg overflow-hidden bg-card cursor-pointer transition-all ${selectedAlbum?.id === album.id ? 'ring-2 ring-primary' : 'hover:shadow-md'}`}
-                                                            onClick={() => setSelectedAlbum(album)}
+                                                    <motion.div
+                                                        key={album.id}
+                                                        initial={{ opacity: 0 }}
+                                                        animate={{ opacity: 1 }}
+                                                        className={`border rounded-lg overflow-hidden bg-card cursor-pointer transition-all relative ${selectedAlbum?.id === album.id ? 'ring-2 ring-primary' : 'hover:shadow-md'}`}
+                                                        onClick={() => setSelectedAlbum(album)}
+                                                    >
+                                                        <button
+                                                            onClick={(e) => { e.stopPropagation(); handleDeleteAlbum(album); }}
+                                                            className="absolute top-2 right-2 bg-black/70 text-white p-1 rounded-full hover:bg-black/90"
+                                                            title="Delete album"
                                                         >
-                                                            <div className="h-32 bg-gray-200 relative">
-                                                                {album.coverImage || album.photos?.length > 0 ? (
-                                                                    <img src={resolveMedia(album.coverImage || album.photos[0], { category: album.category, folderName: album.folderName, map: album.photoSources })} className="w-full h-full object-cover" />
-                                                                ) : (
-                                                                    <div className="flex items-center justify-center h-full text-muted-foreground text-sm">No Images</div>
+                                                            <Trash2 size={14} />
+                                                        </button>
+                                                        <div className="h-32 bg-gray-200 relative">
+                                                            {album.coverImage || album.photos?.length > 0 ? (
+                                                                <img src={resolveMedia(album.coverImage || album.photos[0], { category: album.category, folderName: album.folderName, map: album.photoSources })} className="w-full h-full object-cover" />
+                                                            ) : (
+                                                                <div className="flex items-center justify-center h-full text-muted-foreground text-sm">No Images</div>
                                                                 )}
                                                                 <div className="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-2 py-0.5 rounded">
                                                                     {album.photoCount} photos
